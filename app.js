@@ -105,7 +105,7 @@ function md5(str) {
         md5cycle(state, md5blk(str.substring(i - 64, i)));
     }
     str = str.substring(i - 64);
-    let tail =;
+   let tail = [];
     for (i = 0; i < str.length; i++) tail[i >> 2] |= str.charCodeAt(i) << ((i % 4) << 3);
     tail[i >> 2] |= 0x80 << ((i % 4) << 3);
     if (i > 55) { md5cycle(state, tail); for (i = 0; i < 16; i++) tail[i] = 0; }
