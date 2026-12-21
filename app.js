@@ -33,10 +33,6 @@ function extractDomain(input) {
     return lastTwo;
 }
 
-    // Если точек нет (например, "госуслуги"), возвращаем как есть
-    return str;
-}
-
 function updatePreview() {
     const domain = extractDomain(document.getElementById('urlInput').value);
     document.getElementById('domainPreview').textContent = domain ? `Домен: ${domain}` : '';
