@@ -1,7 +1,8 @@
-const CACHE_NAME = 'passgen-v1';
+const CACHE_NAME = 'passgen-v2';
 const ASSETS = [
     './',
     './index.html',
+    './icon.svg',
     './app.js',
     './bootstrap.min.css',
     './manifest.json'
