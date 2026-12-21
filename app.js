@@ -35,7 +35,7 @@ function extractDomain(input) {
 
 function updatePreview() {
     const domain = extractDomain(document.getElementById('urlInput').value);
-    document.getElementById('domainPreview').textContent = domain ? `Домен: ${domain}` : '';
+    document.getElementById('domainPreview').textContent = domain ? `${domain}` : '';
 }
 
 function generate() {
