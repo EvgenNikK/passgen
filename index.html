@@ -16,9 +16,9 @@
 
             <!-- Поле ссылки с кнопкой Вставить -->
             <div class="mb-3">
-                <label for="urlInput" class="form-label text-secondary small">Ссылка или домен</label>
+                <label for="urlInput" class="form-label text-secondary small">Ссылка, домен, емайл или приложение</label>
                 <div class="input-group">
-                    <input type="text" class="form-control" id="urlInput" placeholder="https://example.com" oninput="updatePreview()">
+                    <input type="text" class="form-control" id="urlInput" placeholder="ссылка, домен, емайл" oninput="updatePreview()">
                     <button class="btn btn-outline-secondary" type="button" onclick="pasteUrl()">Вставить</button>
                 </div>
                 <div class="form-text text-success" id="domainPreview" style="min-height: 20px;"></div>
