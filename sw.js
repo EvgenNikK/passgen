@@ -1,4 +1,4 @@
-const CACHE_NAME = 'passgen-v2';
+const CACHE_NAME = 'passgen-v3';
 const ASSETS = [
     './',
     './index.html',
