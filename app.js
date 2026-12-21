@@ -1,15 +1,40 @@
 function extractDomain(input) {
-    let str = input.trim().toLowerCase();
+    // 1. Убираем пробелы и приводим к нижнему регистру
+    let str = input.replace(/\s+/g, '').toLowerCase();
     if (!str) return "";
-    try {
-        if (!str.startsWith('http://') && !str.startsWith('https://')) {
-            str = 'http://' + str;
-        }
-        let hostname = new URL(str).hostname;
-        return hostname.replace(/^www\./, '');
-    } catch (e) {
+
+    // 2. Если это чистый email (нет слэшей и протокола, но есть @), возвращаем как есть
+    if (str.includes('@') && !str.includes('/')) {
         return str;
     }
+
+    // 3. Отрезаем протокол, пути (/), параметры (?), якоря (#) и порт (:)
+    str = str
+        .replace(/^https?:\/\//, '')
+        .replace(/[/?#].*$/, '')
+        .split(':')[0];
+
+    // 4. Разбиваем по точкам
+    const parts = str.split('.').filter(Boolean);
+
+    // Если точек нет (например, "госуслуги") — возвращаем слово
+    if (parts.length < 2) {
+        return str;
+    }
+
+    // 5. Учитываем популярные двойные зоны (если частей >= 3)
+    const doubleZones = ['co.uk', 'org.uk', 'com.ua', 'com.ru', 'net.ru', 'org.ru', 'msk.ru', 'spb.ru'];
+    const lastTwo = parts.slice(-2).join('.');
+
+    if (parts.length >= 3 && doubleZones.includes(lastTwo)) {
+        return parts.slice(-3).join('.');
+    }
+
+    return lastTwo;
+}
+
+    // Если точек нет (например, "госуслуги"), возвращаем как есть
+    return str;
 }
 
 function updatePreview() {
