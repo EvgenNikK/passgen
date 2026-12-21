@@ -101,7 +101,7 @@ function generate() {
         return;
     }
 
-    const hash = md5(domain + salt);
+    const hash = md5(domain + salt + '\n');
     const base17 = hash.slice(0, 17);
     
     // Применяем ваш алгоритм замены символов
