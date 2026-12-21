@@ -38,6 +38,59 @@ function updatePreview() {
     document.getElementById('domainPreview').textContent = domain ? `${domain}` : '';
 }
 
+function transformPassword(rawPwd) {
+    // Разбиваем 17 символов в массив
+    let chars = rawPwd.split('');
+    
+    // Наборы спецсимволов (по 10 символов, индексы 0..9)
+    const startSpecials = '~}{^[]@?>=';
+    const endSpecials   = '<:-+)(&%"!';
+
+    // --- 1. ПРОХОД С НАЧАЛА (индексы от 1 до 15, первый [0] и последний [16] не трогаем) ---
+    let startLetterDone = false;
+    let startDigitDone = false;
+
+    for (let i = 1; i < chars.length - 1; i++) {
+        const ch = chars[i];
+        const isDigit = /\d/.test(ch);
+
+        if (!isDigit && !startLetterDone) {
+            chars[i] = ch.toUpperCase();
+            startLetterDone = true;
+        } else if (isDigit && !startDigitDone) {
+            // Берем спецсимвол по счетчику цикла (i % 10 защитит от выхода за пределы 10 символов)
+            chars[i] = startSpecials[i % startSpecials.length];
+            startDigitDone = true;
+        }
+
+        // Если и буква, и цифра в начале заменены — выходим из цикла
+        if (startLetterDone && startDigitDone) break;
+    }
+
+    // --- 2. ПРОХОД С КОНЦА (индексы от 15 вниз до 1) ---
+    let endLetterDone = false;
+    let endDigitDone = false;
+    let backStep = 1; // Счетчик шагов с конца (начинаем с 1, как при пропуске последнего символа)
+
+    for (let i = chars.length - 2; i >= 1; i--) {
+        const ch = chars[i];
+        const isDigit = /\d/.test(ch);
+
+        if (!isDigit && !endLetterDone) {
+            chars[i] = ch.toUpperCase();
+            endLetterDone = true;
+        } else if (isDigit && !endDigitDone) {
+            chars[i] = endSpecials[backStep % endSpecials.length];
+            endDigitDone = true;
+        }
+
+        if (endLetterDone && endDigitDone) break;
+        backStep++;
+    }
+
+    return chars.join('');
+}
+
 function generate() {
     const rawUrl = document.getElementById('urlInput').value;
     const salt = document.getElementById('saltInput').value;
@@ -49,7 +102,10 @@ function generate() {
     }
 
     const hash = md5(domain + salt);
-    const password = hash.slice(0, 17);
+    const base17 = hash.slice(0, 17);
+    
+    // Применяем ваш алгоритм замены символов
+    const password = transformPassword(base17);
 
     document.getElementById('passwordOutput').textContent = password;
     document.getElementById('copyBtn').textContent = 'Скопировать';
