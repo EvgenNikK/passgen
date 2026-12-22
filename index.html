@@ -11,38 +11,6 @@
 </head>
 <body>
 
-<!-- ЭКРАН ПИН-КОДА -->
-<div id="pin-lock-screen">
-    <div class="text-center mt-3">
-        <svg style="width:44px;height:44px;fill:currentColor"><use href="icons.svg#icon-lock"/></svg>
-        <h5 class="mt-3 mb-1">Введите ПИН-код</h5>
-        <div class="small opacity-75">По умолчанию: 1234</div>
-        <div class="pin-dots" id="pin-dots">
-            <div class="pin-dot"></div><div class="pin-dot"></div>
-            <div class="pin-dot"></div><div class="pin-dot"></div>
-        </div>
-        <div id="pin-error" class="small text-warning fw-semibold d-none">Неверный ПИН-код</div>
-    </div>
-
-    <div class="numpad">
-        <button class="num-btn" type="button" onclick="pressNum('1')">1</button>
-        <button class="num-btn" type="button" onclick="pressNum('2')">2</button>
-        <button class="num-btn" type="button" onclick="pressNum('3')">3</button>
-        <button class="num-btn" type="button" onclick="pressNum('4')">4</button>
-        <button class="num-btn" type="button" onclick="pressNum('5')">5</button>
-        <button class="num-btn" type="button" onclick="pressNum('6')">6</button>
-        <button class="num-btn" type="button" onclick="pressNum('7')">7</button>
-        <button class="num-btn" type="button" onclick="pressNum('8')">8</button>
-        <button class="num-btn" type="button" onclick="pressNum('9')">9</button>
-        <button class="num-btn transparent" type="button" onclick="triggerWebAuthn()" title="Биометрия">
-            <svg style="width:30px;height:30px;fill:currentColor"><use href="icons.svg#icon-fingerprint"/></svg>
-        </button>
-        <button class="num-btn" type="button" onclick="pressNum('0')">0</button>
-        <button class="num-btn transparent" type="button" onclick="backspacePin()" title="Стереть">
-            <svg style="width:26px;height:26px;fill:currentColor"><use href="icons.svg#icon-backspace"/></svg>
-        </button>
-    </div>
-</div>
 
 <!-- ВЕРХНЯЯ ПАНЕЛЬ + ТАБЫ -->
 <header class="android-appbar">
