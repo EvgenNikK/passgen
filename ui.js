@@ -1,3 +1,25 @@
+// --- ТЕМА BOOTSTRAP 5.3 (light / dark / auto) ---
+const THEMES = ['light', 'dark', 'auto'];
+const THEME_NAMES = { light: 'Светлая', dark: 'Тёмная', auto: 'Авто' };
+
+function applyTheme(mode) {
+    localStorage.setItem('app_theme', mode);
+    const resolved = mode === 'auto'
+        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : mode;
+    document.documentElement.setAttribute('data-bs-theme', resolved);
+    const btn = document.getElementById('themeBtn');
+    if (btn) btn.title = `Тема: ${THEME_NAMES[mode]}`;
+}
+
+function cycleTheme() {
+    const current = localStorage.getItem('app_theme') || 'light';
+    const next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
+    applyTheme(next);
+}
+
+applyTheme(localStorage.getItem('app_theme') || 'light');
+
 // --- МЕНЮ И ВКЛАДКИ ---
 function toggleDrawer(open) {
     document.getElementById('androidDrawer').classList.toggle('show', open);
@@ -17,9 +39,25 @@ function switchTab(tabNum) {
     if (tabNum === 2) renderSites();
 }
 
-// --- ПИН-КОД ---
+// --- ПИН-КОД ПО ЗАПРОСУ ---
 const SAVED_PIN = localStorage.getItem('app_pin') || '1234';
 let currentPin = '';
+let onPinSuccess = null;
+
+function requestPin(callback) {
+    onPinSuccess = callback;
+    currentPin = '';
+    updateDots();
+    document.getElementById('pin-error').classList.add('d-none');
+    document.getElementById('pin-lock-screen').classList.remove('d-none');
+}
+
+function cancelPin() {
+    onPinSuccess = null;
+    currentPin = '';
+    updateDots();
+    document.getElementById('pin-lock-screen').classList.add('d-none');
+}
 
 function updateDots() {
     document.querySelectorAll('#pin-dots .pin-dot').forEach((dot, idx) => {
@@ -37,6 +75,8 @@ function pressNum(num) {
         setTimeout(() => {
             if (currentPin === SAVED_PIN) {
                 document.getElementById('pin-lock-screen').classList.add('d-none');
+                if (typeof onPinSuccess === 'function') onPinSuccess();
+                onPinSuccess = null;
             } else {
                 document.getElementById('pin-error').classList.remove('d-none');
             }
@@ -51,11 +91,7 @@ function backspacePin() {
     updateDots();
 }
 
-function lockApp() {
-    document.getElementById('pin-lock-screen').classList.remove('d-none');
-}
-
-// --- WEBAUTHN (ЛОКАЛЬНАЯ БИОМЕТРИЯ) ---
+// --- WEBAUTHN ---
 async function triggerWebAuthn() {
     if (!window.PublicKeyCredential) {
         alert('WebAuthn не поддерживается в этом браузере.');
@@ -68,38 +104,27 @@ async function triggerWebAuthn() {
                 publicKey: {
                     challenge: crypto.getRandomValues(new Uint8Array(32)),
                     rp: { name: "Генератор паролей" },
-                    user: {
-                        id: crypto.getRandomValues(new Uint8Array(16)),
-                        name: "user@local",
-                        displayName: "Владелец"
-                    },
-                    pubKeyCredParams: [
-                        { type: "public-key", alg: -7 },
-                        { type: "public-key", alg: -257 }
-                    ],
-                    authenticatorSelection: {
-                        authenticatorAttachment: "platform",
-                        userVerification: "required"
-                    },
+                    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "user@local", displayName: "Владелец" },
+                    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+                    authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
                     timeout: 60000
                 }
             });
-            const rawId = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
-            localStorage.setItem('webauthn_cred_id', rawId);
-            document.getElementById('pin-lock-screen').classList.add('d-none');
-            return;
+            localStorage.setItem('webauthn_cred_id', btoa(String.fromCharCode(...new Uint8Array(cred.rawId))));
+        } else {
+            const rawBytes = Uint8Array.from(atob(credId), c => c.charCodeAt(0));
+            await navigator.credentials.get({
+                publicKey: {
+                    challenge: crypto.getRandomValues(new Uint8Array(32)),
+                    allowCredentials: [{ type: "public-key", id: rawBytes }],
+                    userVerification: "required",
+                    timeout: 60000
+                }
+            });
         }
-
-        const rawBytes = Uint8Array.from(atob(credId), c => c.charCodeAt(0));
-        await navigator.credentials.get({
-            publicKey: {
-                challenge: crypto.getRandomValues(new Uint8Array(32)),
-                allowCredentials: [{ type: "public-key", id: rawBytes }],
-                userVerification: "required",
-                timeout: 60000
-            }
-        });
         document.getElementById('pin-lock-screen').classList.add('d-none');
+        if (typeof onPinSuccess === 'function') onPinSuccess();
+        onPinSuccess = null;
     } catch {
         alert('Биометрия не подтверждена или отменена.');
     }
@@ -112,14 +137,19 @@ function getSavedSites() {
 
 function generateAndSave() {
     const site = document.getElementById('urlInput').value.trim();
-    if (site) {
+    if (!site) {
+        if (typeof generate === 'function') generate();
+        return;
+    }
+    // Запрашиваем ПИН-код после ввода сайта перед генерацией и сохранением
+    requestPin(() => {
         const sites = getSavedSites();
         if (!sites.includes(site)) {
             sites.unshift(site);
             localStorage.setItem('passgen_sites', JSON.stringify(sites));
         }
-    }
-    if (typeof generate === 'function') generate();
+        if (typeof generate === 'function') generate();
+    });
 }
 
 function selectSite(site) {

@@ -9,16 +9,53 @@
     <link href="bootstrap.min.css" rel="stylesheet">
     <link href="style.css" rel="stylesheet">
 </head>
-<body>
+<body class="bg-body-tertiary">
 
+<!-- ЭКРАН ПИН-КОДА (скрыт при запуске) -->
+<div id="pin-lock-screen" class="d-none">
+    <div class="text-center mt-3">
+        <svg style="width:44px;height:44px;fill:currentColor"><use href="icons.svg#icon-lock"/></svg>
+        <h5 class="mt-3 mb-1">Введите ПИН-код</h5>
+        <div class="small opacity-75" id="pin-subtitle">Подтвердите действие</div>
+        <div class="pin-dots" id="pin-dots">
+            <div class="pin-dot"></div><div class="pin-dot"></div>
+            <div class="pin-dot"></div><div class="pin-dot"></div>
+        </div>
+        <div id="pin-error" class="small text-warning fw-semibold d-none">Неверный ПИН-код</div>
+    </div>
+
+    <div class="numpad">
+        <button class="num-btn" type="button" onclick="pressNum('1')">1</button>
+        <button class="num-btn" type="button" onclick="pressNum('2')">2</button>
+        <button class="num-btn" type="button" onclick="pressNum('3')">3</button>
+        <button class="num-btn" type="button" onclick="pressNum('4')">4</button>
+        <button class="num-btn" type="button" onclick="pressNum('5')">5</button>
+        <button class="num-btn" type="button" onclick="pressNum('6')">6</button>
+        <button class="num-btn" type="button" onclick="pressNum('7')">7</button>
+        <button class="num-btn" type="button" onclick="pressNum('8')">8</button>
+        <button class="num-btn" type="button" onclick="pressNum('9')">9</button>
+        <button class="num-btn transparent" type="button" onclick="triggerWebAuthn()" title="Биометрия">
+            <svg style="width:30px;height:30px;fill:currentColor"><use href="icons.svg#icon-fingerprint"/></svg>
+        </button>
+        <button class="num-btn" type="button" onclick="pressNum('0')">0</button>
+        <button class="num-btn transparent" type="button" onclick="backspacePin()" title="Стереть">
+            <svg style="width:26px;height:26px;fill:currentColor"><use href="icons.svg#icon-backspace"/></svg>
+        </button>
+    </div>
+
+    <button class="btn btn-outline-light btn-sm px-4 rounded-pill" type="button" onclick="cancelPin()">Отмена</button>
+</div>
 
 <!-- ВЕРХНЯЯ ПАНЕЛЬ + ТАБЫ -->
 <header class="android-appbar">
     <div class="appbar-top">
-        <button class="icon-btn" type="button" onclick="toggleDrawer(true)">
+        <button class="icon-btn" type="button" onclick="toggleDrawer(true)" aria-label="Меню">
             <svg class="icon"><use href="icons.svg#icon-menu"/></svg>
         </button>
         <div class="appbar-title">Генератор паролей</div>
+        <button class="icon-btn" type="button" onclick="cycleTheme()" id="themeBtn" title="Тема: Светлая">
+            <svg class="icon"><use href="icons.svg#icon-theme"/></svg>
+        </button>
     </div>
     <div class="android-tabs">
         <button class="android-tab-btn active" id="tab-btn-1" type="button" onclick="switchTab(1)">Генератор</button>
@@ -30,7 +67,7 @@
 <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
 <aside class="android-drawer" id="androidDrawer">
     <div class="drawer-header">
-        <svg style="width:36px;height:36px;fill:currentColor" class="mb-2"><use href="icons.svg#icon-key"/></svg>
+        <svg style="width:32px;height:32px;fill:currentColor"><use href="icons.svg#icon-key"/></svg>
         <div class="fw-bold fs-5">Генератор паролей</div>
     </div>
     <nav class="pt-2">
@@ -96,7 +133,7 @@
 </main>
 
 <script src="ui.js"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js"></script>
 <script>
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js');
