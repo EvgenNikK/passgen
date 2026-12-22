@@ -130,6 +130,10 @@ body {
 .drawer-item .icon { color: var(--bs-secondary-color); }
 
 /* Экран ПИН-кода */
+#pin-lock-screen.d-none {
+    display: none !important;
+}
+
 #pin-lock-screen {
     position: fixed;
     inset: 0;
@@ -142,6 +146,7 @@ body {
     align-items: center;
     padding: 40px 24px 32px;
 }
+
 
 .pin-dots {
     display: flex;
