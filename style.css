@@ -5,6 +5,7 @@
 
 body {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-color: #f4f6f5;
     user-select: none;
 }
 
@@ -30,28 +31,26 @@ body {
     display: flex;
     align-items: center;
     padding: 0 8px;
-    gap: 8px;
 }
 
 .icon-btn {
     background: transparent;
     border: none;
     color: inherit;
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    flex-shrink: 0;
 }
 .icon-btn:active { background-color: rgba(255, 255, 255, 0.2); }
 
 .appbar-title {
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 500;
-    margin-left: 8px;
+    margin-left: 12px;
     flex-grow: 1;
     white-space: nowrap;
     overflow: hidden;
@@ -94,8 +93,7 @@ body {
     position: fixed;
     inset: 0 auto 0 0;
     width: 280px;
-    background-color: var(--bs-body-bg);
-    color: var(--bs-body-color);
+    background: #fff;
     z-index: 1050;
     transform: translateX(-100%);
     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
@@ -106,17 +104,14 @@ body {
 .drawer-header {
     background: linear-gradient(135deg, var(--md-primary), var(--md-primary-dark));
     color: #fff;
-    padding: 24px 20px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    padding: 28px 16px 18px;
 }
 
 .drawer-item {
     display: flex;
     align-items: center;
-    padding: 14px 20px;
-    color: var(--bs-body-color);
+    padding: 14px 16px;
+    color: #212529;
     font-weight: 500;
     font-size: 15px;
     gap: 20px;
@@ -126,14 +121,10 @@ body {
     text-align: left;
     cursor: pointer;
 }
-.drawer-item:active { background-color: rgba(128, 128, 128, 0.15); }
-.drawer-item .icon { color: var(--bs-secondary-color); }
+.drawer-item:active { background-color: rgba(0, 0, 0, 0.06); }
+.drawer-item .icon { color: #6c757d; }
 
 /* Экран ПИН-кода */
-#pin-lock-screen.d-none {
-    display: none !important;
-}
-
 #pin-lock-screen {
     position: fixed;
     inset: 0;
@@ -146,7 +137,6 @@ body {
     align-items: center;
     padding: 40px 24px 32px;
 }
-
 
 .pin-dots {
     display: flex;
