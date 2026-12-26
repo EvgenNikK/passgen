@@ -1,0 +1,342 @@
+:root {
+  /* Основные цвета */
+  --primary: #0070ff;
+  --primary-soft: #edf5ff;
+  --primary-active: #dbeafe;
+  --on-primary: #fff;
+
+  /* Поверхности и текст */
+  --surface: #fff;
+  --surface-soft: #f1f5f9;
+  --bg: #fff;
+  --text: #212121;
+  --muted: #757575;
+  --hint-text: #1E293B;
+  --placeholder: #8c96a4;
+
+  /* Границы и разделители */
+  --border: #e2e8f0;
+  --divider: #e0e0e0;
+  --input-border: #c4cdd5;
+
+  /* Управляющие элементы */
+  --switch-off: #cbd5e1;
+  --ok-disabled: #94a3b8;
+
+  /* Семантика */
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --success: #16a34a;
+
+  /* Радиусы */
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  /* Анимации */
+  --ease: .25s cubic-bezier(.4, 0, .2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary-soft: #0a2540;
+    --primary-active: #1a3a6b;
+
+    --surface: #1e1e1e;
+    --surface-soft: #2a2a2a;
+    --bg: #121212;
+    --text: #e8e8e8;
+    --muted: #9e9e9e;
+    --hint-text: #cbd5e1;
+    --placeholder: #7a8599;
+
+    --border: #333;
+    --divider: #2a2a2a;
+    --input-border: #444;
+
+    --switch-off: #475569;
+    --ok-disabled: #5a6472;
+
+    --danger: #f87171;
+    --danger-soft: #3a1414;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  overflow-x: clip;
+}
+
+body {
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input, textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+input, button, textarea {
+  font: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ИКОНКИ */
+svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+aside > div svg, .btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.del-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ЕДИНЫЕ КАРТОЧКИ И ЗАГОЛОВКИ */
+.hint, .field input, .btn, .preset-btn, .saved-item, .setting-card, .sync-area, .dialog-btn {
+  border-radius: var(--radius);
+}
+
+.preset-btn, .saved-item, .setting-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+}
+
+.presets-title, .saved-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+/* ВЕРХНЯЯ ПАНЕЛЬ + ТАБЫ */
+header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding-top: env(safe-area-inset-top);
+}
+
+#menu-btn {
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 16px;
+  display: flex;
+  cursor: pointer;
+}
+
+header h1 {
+  font-size: 20px;
+  font-weight: 500;
+  padding-left: 12px;
+}
+
+header nav {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+}
+
+header nav::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 50%;
+  height: 3px;
+  background: var(--on-primary);
+  transition: transform var(--ease);
+}
+
+body[data-page="1"] header nav::after {
+  transform: translateX(100%);
+}
+
+header [role="tab"] {
+  background: none;
+  border: 0;
+  color: rgba(255, 255, 255, .8);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  padding: 14px 8px;
+  cursor: pointer;
+  transition: color .2s;
+}
+
+header [role="tab"][aria-selected="true"] {
+  color: var(--on-primary);
+  font-weight: 700;
+}
+
+/* ВЫЕЗЖАЮЩЕЕ МЕНЮ */
+aside {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 280px;
+  max-width: 82vw;
+  background: var(--surface);
+  z-index: 30;
+  transform: translateX(-100%);
+  transition: transform var(--ease);
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+}
+
+aside.open {
+  transform: translateX(0);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+
+aside::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 100%;
+  width: 100vw;
+  height: 100dvh;
+  background: rgba(0, 0, 0, .45);
+  display: none;
+}
+
+aside.open::before {
+  display: block;
+}
+
+aside > div {
+  background: var(--primary);
+  color: var(--on-primary);
+  height: 56px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 19px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+aside nav {
+  padding: 8px 0;
+}
+
+aside a {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 13px 16px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+aside a:active {
+  background: rgba(0, 0, 0, .06);
+}
+
+aside a svg {
+  color: var(--muted);
+}
+
+aside hr {
+  border: 0;
+  border-top: 1px solid var(--divider);
+  margin: 8px 0;
+}
+
+/* ПОДСКАЗКА */
+.hint {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 18px;
+  background: var(--primary-soft);
+  font-size: 14px;
+  color: var(--hint-text);
+}
+
+.hint svg {
+  position: absolute;
+  right: -10px;
+  bottom: -14px;
+  width: 84px;
+  height: 84px;
+  color: var(--primary);
+  opacity: .09;
+  pointer-events: none;
+}
+
+/* КНОПКИ */
+.btn {
+  width: 100%;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  box-shadow: 0 4px 12px rgba(0, 112, 255, .28);
+  cursor: pointer;
+  transition: transform .1s, box-shadow .15s, filter .15s;
+}
+
+.btn:active {
+  transform: scale(.985);
+  filter: brightness(.94);
+  box-shadow: 0 2px 6px rgba(0, 112, 255, .2);
+}
+
+.secondary-btn {
+  background: var(--primary-soft);
+  color: var(--primary);
+  box-shadow: none;
+}
+
+.secondary-btn:active {
+  background: var(--primary-active);
+  filter: none;
+}

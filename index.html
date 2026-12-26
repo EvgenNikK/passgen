@@ -1,104 +1,235 @@
 <!DOCTYPE html>
-<html lang="ru" data-bs-theme="light">
+<html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Генератор паролей</title>
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#198754">
-    <link href="bootstrap.min.css" rel="stylesheet">
-    <link href="style.css" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0070ff">
+  <meta name="description" content="Генератор паролей, который ничего не хранит — пароли вычисляются из сервиса и ПИН-кода.">
+  <title>Генератор паролей</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="modals.css">
 </head>
-<body>
-<!-- ВЕРХНЯЯ ПАНЕЛЬ + ТАБЫ -->
-<header class="android-appbar">
-    <div class="appbar-top">
-        <button class="icon-btn" type="button" onclick="toggleDrawer(true)">
-            <svg class="icon"><use href="icons.svg#icon-menu"/></svg>
-        </button>
-        <div class="appbar-title">Генератор паролей</div>
-    </div>
-    <div class="android-tabs">
-        <button class="android-tab-btn active" id="tab-btn-1" type="button" onclick="switchTab(1)">Генератор</button>
-        <button class="android-tab-btn" id="tab-btn-2" type="button" onclick="switchTab(2)">Сохранённые</button>
-    </div>
-</header>
+<body data-page="0">
 
-<!-- ВЫЕЗЖАЮЩЕЕ МЕНЮ -->
-<div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
-<aside class="android-drawer" id="androidDrawer">
-    <div class="drawer-header">
-        <svg style="width:36px;height:36px;fill:currentColor" class="mb-2"><use href="icons.svg#icon-key"/></svg>
-        <div class="fw-bold fs-5">Генератор паролей</div>
-    </div>
-    <nav class="pt-2">
-        <button class="drawer-item" type="button" onclick="drawerAction('Настройки')">
-            <svg class="icon"><use href="icons.svg#icon-settings"/></svg><span>Настройки</span>
-        </button>
-        <button class="drawer-item" type="button" onclick="drawerAction('Синхронизация')">
-            <svg class="icon"><use href="icons.svg#icon-sync"/></svg><span>Синхронизация</span>
-        </button>
-        <hr class="my-2">
-        <button class="drawer-item" type="button" onclick="drawerAction('О программе')">
-            <svg class="icon"><use href="icons.svg#icon-help"/></svg><span>О программе</span>
-        </button>
+  <header>
+    <button type="button" id="menu-btn" aria-label="Меню">
+      <svg><use href="icons.svg#menu"/></svg>
+    </button>
+    <h1>Генератор паролей</h1>
+    <nav role="tablist">
+      <button type="button" role="tab" aria-selected="true">Генератор</button>
+      <button type="button" role="tab" aria-selected="false">Сохранённые</button>
     </nav>
-</aside>
+  </header>
 
-<!-- ОСНОВНОЙ КОНТЕНТ -->
-<main class="container py-3" style="max-width: 440px;">
-    <!-- ТАБ 1 -->
-    <div id="tab-content-1">
-        <div class="card shadow-sm border-0 rounded-4">
-            <div class="card-body p-4">
-                <div class="mb-3">
-                    <label for="urlInput" class="form-label text-secondary small">Ссылка, домен, емайл или приложение</label>
-                    <div class="input-group">
-                        <input type="text" class="form-control" id="urlInput" placeholder="ссылка, домен, емайл" oninput="updatePreview()">
-                        <button class="btn btn-outline-secondary" type="button" onclick="pasteUrl()">Вставить</button>
-                    </div>
-                    <div class="form-text text-success" id="domainPreview" style="min-height: 20px;"></div>
-                </div>
+  <aside id="drawer">
+    <div>
+      <svg><use href="icons.svg#key"/></svg>
+      <span>Генератор паролей</span>
+    </div>
+    <nav>
+      <a href="#settings"><svg><use href="icons.svg#settings"/></svg>Настройки</a>
+      <a href="#sync"><svg><use href="icons.svg#sync"/></svg>Синхронизация</a>
+      <a href="#install" id="install-link" hidden><svg><use href="icons.svg#check"/></svg>Установить приложение</a>
+      <hr>
+      <a href="#about"><svg><use href="icons.svg#info"/></svg>О программе</a>
+    </nav>
+  </aside>
 
-                <div class="mb-4">
-                    <label for="saltInput" class="form-label text-secondary small">Секретное слово (соль)</label>
-                    <div class="input-group">
-                        <input type="password" class="form-control" id="saltInput" placeholder="Введите соль">
-                        <button class="btn btn-outline-secondary" type="button" onclick="toggleSalt()" id="toggleSaltBtn">Показать</button>
-                    </div>
-                </div>
-
-                <div class="d-grid mb-4">
-                    <button class="btn btn-success btn-lg fw-semibold" type="button" onclick="generateAndSave()">Сгенерировать</button>
-                </div>
-
-                <div class="p-3 bg-body-secondary rounded-3 text-center">
-                    <div class="font-monospace fs-5 text-break mb-2 text-success-emphasis" id="passwordOutput">Здесь появится пароль</div>
-                    <div class="d-grid">
-                        <button class="btn btn-secondary btn-sm" type="button" onclick="copyPassword()" id="copyBtn">Скопировать</button>
-                    </div>
-                </div>
-            </div>
+  <main>
+    <section>
+      <div id="gen">
+        <div class="hint">
+          Укажите сайт, приложение или e-mail, для которого нужен пароль — можно просто вставить ссылку из браузера. Нажмите «Сгенерировать» и следуйте подсказкам.
+          <svg><use href="icons.svg#info"/></svg>
         </div>
+
+        <div class="field">
+          <input type="text" id="site-input" placeholder=" " autocomplete="off" autocapitalize="none" spellcheck="false">
+          <svg><use href="icons.svg#globe"/></svg>
+          <label for="site-input" data-full="Сайт, сервис или e-mail" data-short="Сервис"></label>
+          <small id="domain-preview"></small>
+        </div>
+
+        <button type="button" class="btn">
+          <svg><use href="icons.svg#key"/></svg>
+          <span>Сгенерировать</span>
+        </button>
+
+        <div class="presets">
+          <div class="presets-title">Популярные сервисы</div>
+          <div class="presets-grid" id="presets-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="saved-wrap">
+        <div class="saved-bar" id="saved-bar" hidden>
+          <span class="saved-count" id="saved-count"></span>
+          <label class="switch-label">
+            <span>Редактировать</span>
+            <input type="checkbox" id="edit-toggle">
+            <span class="switch"></span>
+          </label>
+        </div>
+
+        <div class="saved-list" id="saved-list"></div>
+
+        <div class="empty-state" id="saved-empty">
+          <svg><use href="icons.svg#bookmark"/></svg>
+          <p>Пока нет сохранённых закладок</p>
+          <small>Сгенерируйте пароль на первой вкладке, чтобы добавить сервис сюда</small>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Модальное окно ПИН-кода -->
+  <div class="pin-modal" id="pin-modal" hidden>
+    <button type="button" class="close-btn" id="pin-close" aria-label="Закрыть">
+      <svg><use href="icons.svg#close"/></svg>
+    </button>
+
+    <div class="pin-head">
+      <span class="badge" id="pin-site"></span>
+      <h2 id="pin-title">Введите ПИН-код</h2>
+      <div class="dots" id="pin-dots"></div>
     </div>
 
-    <!-- ТАБ 2 -->
-    <div id="tab-content-2" class="d-none">
-        <div class="card shadow-sm border-0 rounded-4">
-            <div class="card-body p-3">
-                <div class="small text-secondary mb-2 px-1">Нажмите на сайт, чтобы подставить в генератор:</div>
-                <div class="list-group list-group-flush" id="savedSitesList"></div>
-            </div>
-        </div>
+    <!-- Панель биометрии (показывается по умолчанию, если биометрия включена) -->
+    <div class="bio-panel" id="bio-panel" hidden>
+      <button type="button" class="bio-btn" id="bio-btn" aria-label="Войти по отпечатку">
+        <svg><use href="icons.svg#fingerprint"/></svg>
+      </button>
+      <p class="bio-hint" id="bio-hint">Приложите палец для входа</p>
     </div>
-</main>
 
-<script src="ui.js"></script>
-<script src="app.js?v=8"></script>
-<script>
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js');
-    }
-</script>
+    <!-- Клавиатура ПИН-кода -->
+    <div class="keypad" id="keypad">
+      <button type="button">1</button>
+      <button type="button">2</button>
+      <button type="button">3</button>
+      <button type="button">4</button>
+      <button type="button">5</button>
+      <button type="button">6</button>
+      <button type="button">7</button>
+      <button type="button">8</button>
+      <button type="button">9</button>
+      <button type="button" class="del" id="key-del" aria-label="Стереть">
+        <svg class="icon-del"><use href="icons.svg#backspace"/></svg>
+        <svg class="icon-bio"><use href="icons.svg#fingerprint"/></svg>
+      </button>
+      <button type="button">0</button>
+      <button type="button" class="ok" id="pin-ok" disabled aria-label="Готово">
+        <svg><use href="icons.svg#check"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Диалог добавления в закладки -->
+  <div class="dialog-backdrop" id="save-dialog" hidden>
+    <div class="dialog-box">
+      <h3>Добавить в закладки?</h3>
+      <p id="save-dialog-text"></p>
+      <div class="dialog-actions">
+        <button type="button" class="dialog-btn cancel" id="save-no">Нет</button>
+        <button type="button" class="dialog-btn confirm" id="save-yes">Да</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Настройки -->
+  <div class="pin-modal settings-modal" id="settings-modal" hidden>
+    <div class="modal-bar">
+      <h2>Настройки</h2>
+      <button type="button" class="close-btn" id="settings-close" aria-label="Закрыть">
+        <svg><use href="icons.svg#close"/></svg>
+      </button>
+    </div>
+    <div class="settings-body">
+      <div class="setting-card">
+        <div class="setting-head">
+          <span>Длина пароля</span>
+          <strong id="length-val">17</strong>
+        </div>
+        <input type="range" id="length-range" min="8" max="32" value="17">
+        <div class="range-marks">
+          <span>8</span><span>16</span><span>24</span><span>32</span>
+        </div>
+      </div>
+
+      <div class="setting-card" id="bio-card">
+        <div class="setting-head">
+          <span>Вход по отпечатку</span>
+          <label class="switch-label" aria-label="Вход по отпечатку">
+            <input type="checkbox" id="bio-toggle">
+            <span class="switch"></span>
+          </label>
+        </div>
+        <p class="sync-desc">Заменяет ручной ввод ПИН-кода подтверждением по отпечатку. Заданный при включении ПИН будет подставляться автоматически.</p>
+      </div>
+
+      <p class="sync-desc">Рекомендуемая длина пароля — от 14 до 20 символов. Изменение длины повлияет на все создаваемые пароли (при той же длине пароль для сайта останется прежним).</p>
+    </div>
+  </div>
+
+  <!-- Синхронизация -->
+  <div class="pin-modal settings-modal" id="sync-modal" hidden>
+    <div class="modal-bar">
+      <h2>Синхронизация</h2>
+      <button type="button" class="close-btn" id="sync-close" aria-label="Закрыть">
+        <svg><use href="icons.svg#close"/></svg>
+      </button>
+    </div>
+    <div class="settings-body">
+      <div class="setting-card">
+        <div class="setting-head"><span>Перенос на другое устройство</span></div>
+        <p class="sync-desc">Скопируйте код закладок и отправьте его себе (например, в «Избранное» в мессенджере).</p>
+        <button type="button" class="btn secondary-btn" id="export-btn">Скопировать код</button>
+      </div>
+      <div class="setting-card">
+        <div class="setting-head"><span>Загрузить из кода</span></div>
+        <textarea class="sync-area" id="import-input" rows="3" placeholder="Вставьте код сюда..."></textarea>
+        <button type="button" class="btn" id="import-btn">Добавить закладки</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- О программе -->
+  <div class="pin-modal settings-modal" id="about-modal" hidden>
+    <div class="modal-bar">
+      <h2>О программе</h2>
+      <button type="button" class="close-btn" id="about-close" aria-label="Закрыть">
+        <svg><use href="icons.svg#close"/></svg>
+      </button>
+    </div>
+    <div class="settings-body">
+      <div class="hint">
+        Больше никаких бумажек и страха, что базу паролей взломают. Приложение нигде не сохраняет ваши пароли, а каждый раз заново вычисляет нужную комбинацию из названия сервиса и вашего ПИН-кода.
+        <svg><use href="icons.svg#key"/></svg>
+      </div>
+      <div class="setting-card about-list">
+        <p><strong>Ничего не хранится в памяти</strong> — украсть или слить ваши пароли невозможно, их просто нет в телефоне.</p>
+        <p><strong>Всегда одинаковый результат</strong> — один и тот же сервис и ПИН-код дадут тот же пароль на любом устройстве.</p>
+        <p><strong>Работает без интернета</strong> — генерация происходит прямо на вашем смартфоне.</p>
+      </div>
+      <div class="version-tag">Версия 1.1 • Работает офлайн</div>
+      <button type="button" class="btn" id="install-about-btn" hidden>Установить приложение</button>
+    </div>
+  </div>
+
+  <!-- Уведомление -->
+  <div class="toast" id="toast">
+    <svg><use href="icons.svg#check"/></svg>
+    <span>Пароль скопирован — можно вставить его в поле с паролем</span>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="ui.js"></script>
 </body>
 </html>
