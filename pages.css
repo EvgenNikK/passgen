@@ -17,13 +17,13 @@ main > section {
   padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
 }
 
-#gen, .saved-wrap, .settings-body, .modal-bar {
+#gen, .saved-wrap {
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
 }
 
-#gen, .saved-wrap, .settings-body {
+#gen, .saved-wrap {
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -159,13 +159,14 @@ main > section {
 }
 
 /* ВКЛАДКА СОХРАНЁННЫЕ */
-.saved-bar, .setting-head, .modal-bar {
+.saved-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
 .switch-label {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -174,8 +175,19 @@ main > section {
   cursor: pointer;
 }
 
+/* Визуально скрыт, но остаётся доступен с клавиатуры и для скринридеров */
 .switch-label input {
-  display: none;
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.switch-label input:focus-visible + .switch {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .switch {

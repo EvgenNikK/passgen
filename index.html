@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0070ff">
-  <meta name="description" content="Генератор паролей, который ничего не хранит — пароли вычисляются из сервиса и ПИН-кода.">
   <title>Генератор паролей</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -101,15 +100,6 @@
       <div class="dots" id="pin-dots"></div>
     </div>
 
-    <!-- Панель биометрии (показывается по умолчанию, если биометрия включена) -->
-    <div class="bio-panel" id="bio-panel" hidden>
-      <button type="button" class="bio-btn" id="bio-btn" aria-label="Войти по отпечатку">
-        <svg><use href="icons.svg#fingerprint"/></svg>
-      </button>
-      <p class="bio-hint" id="bio-hint">Приложите палец для входа</p>
-    </div>
-
-    <!-- Клавиатура ПИН-кода -->
     <div class="keypad" id="keypad">
       <button type="button">1</button>
       <button type="button">2</button>
@@ -120,9 +110,8 @@
       <button type="button">7</button>
       <button type="button">8</button>
       <button type="button">9</button>
-      <button type="button" class="del" id="key-del" aria-label="Стереть">
-        <svg class="icon-del"><use href="icons.svg#backspace"/></svg>
-        <svg class="icon-bio"><use href="icons.svg#fingerprint"/></svg>
+      <button type="button" class="del" id="pin-del" aria-label="Стереть">
+        <svg><use href="icons.svg#backspace"/></svg>
       </button>
       <button type="button">0</button>
       <button type="button" class="ok" id="pin-ok" disabled aria-label="Готово">
@@ -152,6 +141,17 @@
       </button>
     </div>
     <div class="settings-body">
+      <div class="setting-card" id="bio-card" hidden>
+        <div class="setting-head">
+          <label for="bio-toggle">Использовать биометрию</label>
+          <label class="switch-label">
+            <input type="checkbox" id="bio-toggle">
+            <span class="switch"></span>
+          </label>
+        </div>
+        <p class="sync-desc">Быстрая генерация по отпечатку пальца или Face ID без ручного ввода ПИН-кода.</p>
+      </div>
+
       <div class="setting-card">
         <div class="setting-head">
           <span>Длина пароля</span>
@@ -162,19 +162,7 @@
           <span>8</span><span>16</span><span>24</span><span>32</span>
         </div>
       </div>
-
-      <div class="setting-card" id="bio-card">
-        <div class="setting-head">
-          <span>Вход по отпечатку</span>
-          <label class="switch-label" aria-label="Вход по отпечатку">
-            <input type="checkbox" id="bio-toggle">
-            <span class="switch"></span>
-          </label>
-        </div>
-        <p class="sync-desc">Заменяет ручной ввод ПИН-кода подтверждением по отпечатку. Заданный при включении ПИН будет подставляться автоматически.</p>
-      </div>
-
-      <p class="sync-desc">Рекомендуемая длина пароля — от 14 до 20 символов. Изменение длины повлияет на все создаваемые пароли (при той же длине пароль для сайта останется прежним).</p>
+      <p class="sync-desc">Рекомендуемая длина — от 14 до 20 символов. Изменение длины повлияет на все создаваемые пароли (при той же длине пароль для сайта останется прежним).</p>
     </div>
   </div>
 
@@ -218,7 +206,7 @@
         <p><strong>Всегда одинаковый результат</strong> — один и тот же сервис и ПИН-код дадут тот же пароль на любом устройстве.</p>
         <p><strong>Работает без интернета</strong> — генерация происходит прямо на вашем смартфоне.</p>
       </div>
-      <div class="version-tag">Версия 1.1 • Работает офлайн</div>
+      <div class="version-tag">Версия 1.0 • Работает офлайн</div>
       <button type="button" class="btn" id="install-about-btn" hidden>Установить приложение</button>
     </div>
   </div>

@@ -17,20 +17,15 @@ const pinModal = $('#pin-modal');
 const pinSite = $('#pin-site');
 const pinTitle = $('#pin-title');
 const pinDots = $('#pin-dots');
+const pinDel = $('#pin-del');
 const pinOk = $('#pin-ok');
-const keypad = $('#keypad');
-const keyDel = $('#key-del');
-const bioPanel = $('#bio-panel');
-const bioBtn = $('#bio-btn');
-const bioHint = $('#bio-hint');
-
 const saveDialog = $('#save-dialog');
 const saveDialogText = $('#save-dialog-text');
 const settingsModal = $('#settings-modal');
+const bioCard = $('#bio-card');
+const bioToggle = $('#bio-toggle');
 const lengthRange = $('#length-range');
 const lengthVal = $('#length-val');
-const bioToggle = $('#bio-toggle');
-const bioCard = $('#bio-card');
 const syncModal = $('#sync-modal');
 const importInput = $('#import-input');
 const aboutModal = $('#about-modal');
@@ -41,15 +36,15 @@ let page = 0;
 let currentSiteKey = '';
 let pendingSaveKey = '';
 let pin = '';
+let pinMode = 'generate'; // 'generate' | 'bio-setup' | 'bio-confirm'
+let setupPinFirst = '';
+let lastDelIcon = '';
 let toastTimer;
 let previewTimer;
 let generating = false;
-let bioAttempting = false;
-let bioRetryMode = false;      // показывать ли отпечаток на кнопке «стереть»
-let pinSetupMode = false;      // PIN-модалка открыта для настройки биометрии
-let setupPhase = 0;            // 0 — не в setup, 1 — первый ввод, 2 — повтор
-let setupFirstPin = '';
+let bioSupported = false;
 
+// Кэш состояния: открыто ли любое модальное окно.
 const fullscreenModals = [pinModal, settingsModal, syncModal, aboutModal];
 let anyModalOpen = false;
 
@@ -65,14 +60,11 @@ function openModal(modal) {
 function closeModal(modal) {
   modal.hidden = true;
   if (modal === pinModal) {
+    const wasBioSetup = pinMode !== 'generate';
     pin = '';
-    bioRetryMode = false;
-    if (pinSetupMode) {
-      pinSetupMode = false;
-      setupPhase = 0;
-      setupFirstPin = '';
-      bioToggle.checked = false;
-    }
+    setupPinFirst = '';
+    pinMode = 'generate';
+    if (wasBioSetup) openModal(settingsModal);
   }
   refreshModalState();
 }
@@ -93,6 +85,86 @@ lengthRange.oninput = () => {
   App.setLength(val);
 };
 
+// ---------- Биометрия ----------
+
+(async () => {
+  bioSupported = await App.isBiometricSupported();
+  if (bioSupported) {
+    bioCard.hidden = false;
+    bioToggle.checked = App.hasBiometric();
+  }
+})();
+
+bioToggle.onchange = () => {
+  if (bioToggle.checked) {
+    bioToggle.checked = false;
+    closeModal(settingsModal);
+    openPinSetupModal();
+  } else {
+    App.disableBiometric();
+    showToast('Биометрия отключена');
+  }
+};
+
+// Точки ПИН-кода: добавляем/убираем только последнюю, чтобы pop-анимация
+// срабатывала только на новой точке, а не переигрывала у всех.
+function syncPinDots() {
+  const dots = pinDots.children;
+  if (dots.length < pin.length) {
+    for (let i = dots.length; i < pin.length; i++) {
+      pinDots.append(document.createElement('span'));
+    }
+  } else {
+    while (dots.length > pin.length) {
+      pinDots.lastElementChild.remove();
+    }
+  }
+}
+
+function updatePinUI() {
+  syncPinDots();
+  pinOk.disabled = pin.length < App.PIN_MIN;
+
+  const showBioIcon = pinMode === 'generate' && pin.length === 0 && bioSupported && App.hasBiometric();
+  const nextIcon = showBioIcon ? 'fingerprint' : 'backspace';
+
+  if (nextIcon !== lastDelIcon) {
+    lastDelIcon = nextIcon;
+    pinDel.innerHTML = `<svg><use href="icons.svg#${nextIcon}"/></svg>`;
+    pinDel.setAttribute('aria-label', showBioIcon ? 'Отпечаток пальца' : 'Стереть');
+  }
+}
+
+// Общая логика: сгенерировать пароль, скопировать, закрыть модалку, показать тост,
+// предложить добавить в закладки. Ошибки пробрасываются наружу — вызывающий решает,
+// показывать ли alert (обычный ПИН) или проглотить (биометрия).
+async function generateAndCopy(siteKey, salt) {
+  if (generating) return;
+  generating = true;
+  pinOk.disabled = true;
+  try {
+    const password = await App.generatePassword(siteKey, salt);
+    await App.copyText(password);
+    closeModal(pinModal);
+    showToast();
+    if (!App.hasBookmark(siteKey)) openSaveDialog(siteKey);
+  } finally {
+    generating = false;
+    // Если модалка всё ещё открыта (ошибка), вернём кнопку в актуальное состояние.
+    if (!pinModal.hidden) updatePinUI();
+  }
+}
+
+async function runBiometricAuth() {
+  if (generating || !App.hasBiometric()) return;
+  try {
+    const unlockedPin = await App.unlockPinWithBiometric();
+    await generateAndCopy(currentSiteKey, unlockedPin);
+  } catch {
+    // Пользователь отменил сканер или произошла ошибка — оставляем клавиатуру ПИН-кода
+  }
+}
+
 // ---------- Пресеты ----------
 
 function renderPresets() {
@@ -107,7 +179,7 @@ function renderPresets() {
   }).join('');
 }
 
-// ---------- Закладки ----------
+// ---------- Закладки (сборка через DOM — исключает XSS) ----------
 
 function renderBookmarks() {
   const list = App.getBookmarks();
@@ -158,7 +230,7 @@ function renderBookmarks() {
   savedList.replaceChildren(frag);
 }
 
-// ---------- Закрытие модалок по крестику ----------
+// ---------- Общее закрытие модалок (по крестику) ----------
 
 document.addEventListener('click', (e) => {
   if (e.target.closest('[id$="-close"]')) {
@@ -167,7 +239,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// ---------- Синхронизация ----------
+// ---------- Синхронизация (экспорт / импорт) ----------
 
 $('#export-btn').onclick = async () => {
   await App.copyText(App.exportData());
@@ -202,7 +274,7 @@ function showToast(message = 'Пароль скопирован — можно �
   toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
 }
 
-// ---------- Превью ключа ----------
+// ---------- Превью ключа (дебаунс) ----------
 
 function updatePreview() {
   const key = App.extractDomain(genInput.value);
@@ -287,177 +359,37 @@ document.addEventListener('touchend', (e) => {
   }
 }, { passive: true });
 
-// ---------- ПИН-код: общие помощники ----------
-
-function setPinTitle(text) {
-  pinTitle.textContent = text;
-}
-
-function updateDots() {
-  pinDots.innerHTML = '<span></span>'.repeat(pin.length);
-}
-
-function updateOkButton() {
-  pinOk.disabled = pin.length < App.PIN_MIN;
-}
-
-function updateDelButton() {
-  const showBio = bioRetryMode && pin.length === 0 && !pinSetupMode;
-  keyDel.classList.toggle('bio-mode', showBio);
-  keyDel.setAttribute('aria-label', showBio ? 'Войти по отпечатку' : 'Стереть');
-}
-
-function resetPinInput() {
-  pin = '';
-  updateDots();
-  updateOkButton();
-  updateDelButton();
-}
-
-// ---------- ПИН-код: открытие для генерации ----------
+// ---------- ПИН-код ----------
 
 function openPinModal(rawSite) {
   const key = App.extractDomain(rawSite);
   if (!key) return genInput.focus();
 
   currentSiteKey = key;
-  pinSetupMode = false;
-  setupPhase = 0;
-  setupFirstPin = '';
-  resetPinInput();
-
+  pinMode = 'generate';
+  pin = '';
   pinSite.textContent = App.formatTitle(key);
-  setPinTitle('Введите ПИН-код');
-  pinOk.disabled = true;
-
+  pinTitle.textContent = 'Введите ПИН-код';
+  updatePinUI();
   openModal(pinModal);
   genInput.blur();
 
-  if (App.isBiometricEnabled()) {
-    showBioPanel();
-    // Авто-вызов системного биометрического запроса через короткую задержку,
-    // чтобы анимация открытия модалки успела отрисоваться.
-    setTimeout(() => {
-      if (!pinModal.hidden && !bioPanel.hidden) attemptBiometric();
-    }, 200);
-  } else {
-    showKeypad(false);
+  if (bioSupported && App.hasBiometric()) {
+    runBiometricAuth();
   }
 }
 
-// ---------- ПИН-код: открытие для настройки биометрии ----------
-
-function openPinForSetup() {
-  currentSiteKey = '';
-  pinSetupMode = true;
-  setupPhase = 1;
-  setupFirstPin = '';
-  resetPinInput();
-
+function openPinSetupModal() {
+  pinMode = 'bio-setup';
+  setupPinFirst = '';
+  pin = '';
   pinSite.textContent = 'Биометрия';
-  setPinTitle('Задайте ПИН-код');
-  pinOk.disabled = true;
-
+  pinTitle.textContent = 'Задайте ПИН-код';
+  updatePinUI();
   openModal(pinModal);
-  showKeypad(false);
-  genInput.blur();
 }
 
-// ---------- Панель биометрии / клавиатура ----------
-
-function showBioPanel() {
-  bioPanel.hidden = false;
-  keypad.hidden = true;
-  bioHint.textContent = 'Приложите палец для входа';
-}
-
-function showKeypad(retryBio) {
-  bioPanel.hidden = true;
-  keypad.hidden = false;
-  bioRetryMode = Boolean(retryBio);
-  updateDelButton();
-}
-
-// ---------- Попытка биометрии ----------
-
-async function attemptBiometric() {
-  if (bioAttempting) return;
-  bioAttempting = true;
-
-  let ok = false;
-  try {
-    ok = await App.authenticateBiometric();
-  } catch {
-    ok = false;
-  }
-
-  bioAttempting = false;
-
-  if (ok) {
-    const storedPin = App.getBiometricPin();
-    if (storedPin && storedPin.length >= App.PIN_MIN) {
-      await finishGeneration(storedPin);
-      return;
-    }
-  }
-
-  // Не получилось — показываем клавиатуру, кнопка «стереть» = отпечаток
-  showKeypad(true);
-}
-
-// ---------- Финальная генерация ----------
-
-async function finishGeneration(salt) {
-  if (generating) return;
-  generating = true;
-  pinOk.disabled = true;
-
-  const siteKey = currentSiteKey;
-
-  try {
-    const password = await App.generatePassword(siteKey, salt);
-    await App.copyText(password);
-    closeModal(pinModal);
-    showToast();
-
-    if (!App.hasBookmark(siteKey)) openSaveDialog(siteKey);
-  } catch (err) {
-    closeModal(pinModal);
-    alert('Не удалось создать пароль: ' + err.message);
-  } finally {
-    generating = false;
-  }
-}
-
-// ---------- Финальная настройка биометрии ----------
-
-async function finishSetupBiometric(pinValue) {
-  if (generating) return;
-  generating = true;
-  pinOk.disabled = true;
-
-  try {
-    await App.registerBiometric(pinValue);
-    pinSetupMode = false;
-    setupPhase = 0;
-    setupFirstPin = '';
-    closeModal(pinModal);
-    showToast('Вход по отпечатку активирован', 3000);
-    updateBioUI();
-  } catch (err) {
-    pinSetupMode = false;
-    setupPhase = 0;
-    setupFirstPin = '';
-    closeModal(pinModal);
-    bioToggle.checked = false;
-    alert('Не удалось настроить: ' + err.message);
-  } finally {
-    generating = false;
-  }
-}
-
-// ---------- Диалог сохранения ----------
-
+// Диалог сохранения
 function openSaveDialog(key) {
   pendingSaveKey = key;
   saveDialogText.textContent = '';
@@ -486,7 +418,7 @@ $('#save-yes').onclick = () => {
   closeSaveDialog();
 };
 
-// ---------- Клики на вкладках ----------
+// ---------- Клики на первой и второй вкладках ----------
 
 $('#gen').addEventListener('click', (e) => {
   const preset = e.target.closest('.preset-btn');
@@ -512,101 +444,77 @@ savedList.addEventListener('click', (e) => {
   if (item) openPinModal(item.dataset.savedSite);
 });
 
-// ---------- Кнопка биометрии на панели ----------
-
-bioBtn.onclick = () => attemptBiometric();
-
 // ---------- Цифровая клавиатура ----------
 
 $('#keypad').onclick = async (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
 
-  // Кнопка «стереть» / «отпечаток»
   if (btn.classList.contains('del')) {
-    if (btn.classList.contains('bio-mode')) {
-      await attemptBiometric();
+    if (pin.length === 0 && pinMode === 'generate' && bioSupported && App.hasBiometric()) {
+      runBiometricAuth();
       return;
     }
     pin = pin.slice(0, -1);
-    updateDots();
-    updateOkButton();
-    updateDelButton();
-    return;
-  }
-
-  // Кнопка «готово»
-  if (btn.classList.contains('ok')) {
+  } else if (btn.classList.contains('ok')) {
     if (generating || pin.length < App.PIN_MIN) return;
 
-    if (pinSetupMode) {
-      if (setupPhase === 1) {
-        setupFirstPin = pin;
-        setupPhase = 2;
-        resetPinInput();
-        setPinTitle('Повторите ПИН-код');
-        return;
-      }
-      if (setupPhase === 2) {
-        if (pin !== setupFirstPin) {
-          setupPhase = 1;
-          setupFirstPin = '';
-          resetPinInput();
-          setPinTitle('Задайте ПИН-код');
-          showToast('ПИН-коды не совпадают', 2000);
-          return;
-        }
-        await finishSetupBiometric(pin);
-        return;
-      }
-    }
-
-    await finishGeneration(pin);
-    return;
-  }
-
-  // Цифра
-  pin += btn.textContent;
-  updateDots();
-  updateOkButton();
-  updateDelButton();
-};
-
-// ---------- Тумблер биометрии в настройках ----------
-
-function updateBioUI() {
-  bioToggle.checked = App.isBiometricEnabled();
-}
-
-bioToggle.onchange = async () => {
-  if (bioToggle.checked) {
-    const available = await App.isBiometricAvailable();
-    if (!available) {
-      bioToggle.checked = false;
-      alert('На этом устройстве биометрия недоступна');
+    // Шаг 1 настройки биометрии: переход к подтверждению ПИН-кода
+    if (pinMode === 'bio-setup') {
+      setupPinFirst = pin;
+      pin = '';
+      pinMode = 'bio-confirm';
+      pinTitle.textContent = 'Повторите ПИН-код';
+      updatePinUI();
       return;
     }
-    bioToggle.checked = false; // включится уже после успешной настройки
-    openPinForSetup();
+
+    // Шаг 2 настройки биометрии: проверка совпадения и регистрация ключа
+    if (pinMode === 'bio-confirm') {
+      if (pin !== setupPinFirst) {
+        pin = '';
+        setupPinFirst = '';
+        pinMode = 'bio-setup';
+        pinTitle.textContent = 'ПИН-коды не совпали. Задайте заново';
+        updatePinUI();
+        return;
+      }
+
+      generating = true;
+      pinOk.disabled = true;
+      try {
+        await App.enableBiometric(pin);
+        bioToggle.checked = true;
+        closeModal(pinModal);
+        showToast('Вход по биометрии подключён');
+      } catch {
+        closeModal(pinModal);
+        showToast('Не удалось подключить биометрию');
+      } finally {
+        generating = false;
+      }
+      return;
+    }
+
+    // Обычная генерация пароля по введённому ПИН-коду
+    try {
+      await generateAndCopy(currentSiteKey, pin);
+    } catch (err) {
+      closeModal(pinModal);
+      alert('Не удалось создать пароль: ' + err.message);
+    }
     return;
+  } else {
+    pin += btn.textContent;
   }
 
-  // Выключение
-  App.disableBiometric();
-  updateBioUI();
-  showToast('Вход по отпечатку отключён', 2500);
+  updatePinUI();
 };
 
 // ---------- Инициализация ----------
 
 renderPresets();
 renderBookmarks();
-updateBioUI();
-
-// Скрываем карточку биометрии, если платформа её не поддерживает
-App.isBiometricAvailable().then(available => {
-  if (!available && bioCard) bioCard.hidden = true;
-});
 
 if (!localStorage.getItem('first_visit_done')) {
   localStorage.setItem('first_visit_done', '1');

@@ -22,8 +22,20 @@
   font-weight: 600;
 }
 
-.close-btn {
+.modal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.pin-modal > .close-btn {
   align-self: flex-end;
+}
+
+.close-btn {
   background: none;
   border: 0;
   color: var(--muted);
@@ -68,55 +80,16 @@
   from { transform: scale(.4); }
 }
 
-/* ПАНЕЛЬ БИОМЕТРИИ */
-.bio-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  padding: 20px 0;
-  animation: pop .18s ease-out;
-}
-
-.bio-btn {
-  width: min(120px, 32vw);
-  height: min(120px, 32vw);
-  border-radius: 50%;
-  border: 0;
-  background: var(--primary-soft);
-  color: var(--primary);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: transform .12s, background .15s;
-}
-
-.bio-btn:active {
-  transform: scale(.94);
-  background: var(--primary-active);
-}
-
-.bio-btn svg {
-  width: 52px;
-  height: 52px;
-}
-
-.bio-hint {
-  font-size: 14px;
-  color: var(--muted);
-  text-align: center;
-}
-
-/* КЛАВИАТУРА ПИН-КОДА */
 .keypad {
+  --key-size: min(74px, 21vw);
   display: grid;
-  grid-template-columns: repeat(3, min(74px, 21vw));
+  grid-template-columns: repeat(3, var(--key-size));
   gap: 14px min(22px, 5vw);
 }
 
 .keypad button {
-  width: min(74px, 21vw);
-  height: min(74px, 21vw);
+  width: var(--key-size);
+  height: var(--key-size);
   border-radius: 50%;
   border: 0;
   background: var(--primary-soft);
@@ -140,21 +113,6 @@
   color: var(--muted);
 }
 
-.keypad .del .icon-bio {
-  display: none;
-}
-
-.keypad .del.bio-mode .icon-del {
-  display: none;
-}
-
-.keypad .del.bio-mode .icon-bio {
-  display: block;
-  width: 28px;
-  height: 28px;
-  color: var(--primary);
-}
-
 .keypad .ok {
   background: var(--primary);
   color: var(--on-primary);
@@ -165,6 +123,14 @@
   color: var(--ok-disabled);
   pointer-events: none;
 }
+
+/* Иконки в клавиатуре держим фиксированного размера,
+   чтобы бэкспейс/отпечаток не «прыгали» при переключении
+   состояния и при наборе ПИН-кода.
+.keypad svg {
+  width: 24px;
+  height: 24px;
+} */
 
 /* ДИАЛОГ ПОДТВЕРЖДЕНИЯ */
 .dialog-backdrop {
@@ -230,6 +196,15 @@
 }
 
 /* НАСТРОЙКИ, СИНХРОНИЗАЦИЯ И О ПРОГРАММЕ */
+.settings-body {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
 .setting-card {
   padding: 16px;
   display: flex;
@@ -238,12 +213,11 @@
 }
 
 .setting-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 16px;
   font-weight: 500;
-}
-
-.setting-head .switch-label {
-  gap: 0;
 }
 
 .setting-card input[type="range"] {

@@ -39,8 +39,6 @@ async function networkFirst(req, canonicalKey) {
   const cache = await caches.open(CACHE_NAME);
   try {
     const isNav = req.mode === 'navigate';
-    // Для navigate нельзя передавать init: Request с mode:'navigate'
-    // не пересоздаётся через fetch(req, {...}).
     const res = await (isNav ? fetch(req) : fetch(req, { cache: 'no-cache' }));
 
     if (res && res.ok) {
@@ -70,15 +68,12 @@ self.addEventListener('fetch', (e) => {
     url.pathname === '/' ||
     url.pathname === '';
 
-  // HTML и манифест — всегда из сети (с фолбэком в кэш),
-  // чтобы обновления манифеста/разметки доходили сразу.
   if (isHtml || isManifest) {
     const canonicalKey = isNavigation ? './index.html' : req;
     e.respondWith(networkFirst(req, canonicalKey));
     return;
   }
 
-  // Статика — cache-first + фоновое обновление (stale-while-revalidate).
   e.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(req, { ignoreSearch: true });

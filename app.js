@@ -1,16 +1,10 @@
 const App = {
   STORAGE_KEY: 'saved_bookmarks',
+  BIO_KEY: 'bio_vault_v1',
   PIN_MIN: 4,
   LENGTH_MIN: 8,
   LENGTH_MAX: 32,
   LENGTH_DEFAULT: 17,
-
-  BIO_KEYS: {
-    ENABLED: 'bio_enabled',
-    PIN: 'bio_pin',
-    CRED_ID: 'bio_cred_id',
-    USER_ID: 'bio_user_id'
-  },
 
   KNOWN_BRANDS: {
     'госуслуги': { bg: '#0d4cd3', text: 'Г' },
@@ -138,16 +132,24 @@ const App = {
       throw new Error('В коде не найдены закладки');
     }
 
+    // Читаем хранилище один раз, собираем итог в Set, пишем один раз в конце.
+    const merged = new Set(this.getBookmarks());
     let addedCount = 0;
+
     parsed.items.forEach(raw => {
       if (typeof raw === 'string') {
         const key = this.extractDomain(raw);
-        if (key && !this.hasBookmark(key)) {
-          this.addBookmark(key);
+        if (key && !merged.has(key)) {
+          merged.add(key);
           addedCount++;
         }
       }
     });
+
+    if (addedCount > 0) {
+      const list = [...merged].sort((a, b) => a.localeCompare(b, 'ru'));
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(list));
+    }
 
     const len = Number(parsed.len);
     if (len >= this.LENGTH_MIN && len <= this.LENGTH_MAX) {
@@ -169,6 +171,7 @@ const App = {
       ['deriveBits']
     );
 
+    // 512 бит = 64 байта: хватает для init(4) + fill(до 28) + shuffle(до 32) при len<=32.
     const derivedBits = await crypto.subtle.deriveBits(
       {
         name: 'PBKDF2',
@@ -221,153 +224,130 @@ const App = {
     area.remove();
   },
 
-  // ---------- БИОМЕТРИЯ (WebAuthn) ----------
+  // ---------- Биометрия (WebAuthn + AES-GCM) ----------
 
-  isBiometricSupported() {
-    return Boolean(window.PublicKeyCredential && navigator.credentials);
-  },
-
-  async isBiometricAvailable() {
-    if (!this.isBiometricSupported()) return false;
-    try {
-      if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
-        return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-      }
-      return false;
-    } catch {
-      return false;
-    }
-  },
-
-  isBiometricEnabled() {
-    return (
-      localStorage.getItem(this.BIO_KEYS.ENABLED) === '1' &&
-      Boolean(localStorage.getItem(this.BIO_KEYS.PIN)) &&
-      Boolean(localStorage.getItem(this.BIO_KEYS.CRED_ID))
-    );
-  },
-
-  _xorObfuscate(str, key) {
-    const s = new TextEncoder().encode(str);
-    const k = new TextEncoder().encode(key);
-    const out = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) out[i] = s[i] ^ k[i % k.length];
+  _toB64(buf) {
+    const bytes = new Uint8Array(buf);
     let bin = '';
-    for (let i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
   },
 
-  _xorDeobfuscate(b64, key) {
+  _fromB64(b64) {
     const bin = atob(b64);
-    const s = Uint8Array.from(bin, c => c.charCodeAt(0));
-    const k = new TextEncoder().encode(key);
-    const out = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) out[i] = s[i] ^ k[i % k.length];
-    return new TextDecoder().decode(out);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
   },
 
-  _getOrCreateUserId() {
-    let b64 = localStorage.getItem(this.BIO_KEYS.USER_ID);
-    if (!b64) {
-      const bytes = crypto.getRandomValues(new Uint8Array(16));
-      b64 = btoa(String.fromCharCode(...bytes));
-      localStorage.setItem(this.BIO_KEYS.USER_ID, b64);
+  async isBiometricSupported() {
+    if (!window.PublicKeyCredential || !navigator.credentials || !window.isSecureContext) {
+      return false;
     }
-    return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  },
-
-  async registerBiometric(pin) {
-    if (typeof pin !== 'string' || pin.length < this.PIN_MIN) {
-      throw new Error('ПИН-код слишком короткий');
-    }
-    if (!this.isBiometricSupported()) {
-      throw new Error('Биометрия не поддерживается браузером');
-    }
-
-    const challenge = crypto.getRandomValues(new Uint8Array(32));
-
-    let cred;
     try {
-      cred = await navigator.credentials.create({
-        publicKey: {
-          challenge,
-          rp: { name: 'Генератор паролей' },
-          user: {
-            id: this._getOrCreateUserId(),
-            name: 'local-user',
-            displayName: 'Локальный пользователь'
-          },
-          pubKeyCredParams: [
-            { alg: -7, type: 'public-key' },
-            { alg: -257, type: 'public-key' }
-          ],
-          authenticatorSelection: {
-            authenticatorAttachment: 'platform',
-            userVerification: 'required',
-            residentKey: 'preferred'
-          },
-          timeout: 60000,
-          attestation: 'none'
-        }
-      });
-    } catch (err) {
-      if (err && err.name === 'NotAllowedError') {
-        throw new Error('Подтверждение отменено или биометрия недоступна');
-      }
-      throw new Error(err && err.message ? err.message : 'Не удалось создать ключ');
-    }
-
-    if (!cred || !cred.rawId) {
-      throw new Error('Браузер не вернул идентификатор ключа');
-    }
-
-    const credIdB64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
-    const obfPin = this._xorObfuscate(pin, credIdB64);
-
-    localStorage.setItem(this.BIO_KEYS.ENABLED, '1');
-    localStorage.setItem(this.BIO_KEYS.CRED_ID, credIdB64);
-    localStorage.setItem(this.BIO_KEYS.PIN, obfPin);
-  },
-
-  async authenticateBiometric() {
-    if (!this.isBiometricEnabled()) return false;
-
-    const credIdB64 = localStorage.getItem(this.BIO_KEYS.CRED_ID);
-    if (!credIdB64) return false;
-
-    try {
-      const credId = Uint8Array.from(atob(credIdB64), c => c.charCodeAt(0));
-      const challenge = crypto.getRandomValues(new Uint8Array(32));
-
-      await navigator.credentials.get({
-        publicKey: {
-          challenge,
-          allowCredentials: [{ type: 'public-key', id: credId }],
-          userVerification: 'required',
-          timeout: 60000
-        }
-      });
-      return true;
+      return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
     } catch {
       return false;
     }
   },
 
-  getBiometricPin() {
-    if (!this.isBiometricEnabled()) return null;
-    const credId = localStorage.getItem(this.BIO_KEYS.CRED_ID);
-    const obf = localStorage.getItem(this.BIO_KEYS.PIN);
-    if (!credId || !obf) return null;
-    try {
-      return this._xorDeobfuscate(obf, credId);
-    } catch {
-      return null;
-    }
+  hasBiometric() {
+    return Boolean(localStorage.getItem(this.BIO_KEY));
   },
 
   disableBiometric() {
-    localStorage.removeItem(this.BIO_KEYS.ENABLED);
-    localStorage.removeItem(this.BIO_KEYS.PIN);
-    localStorage.removeItem(this.BIO_KEYS.CRED_ID);
+    localStorage.removeItem(this.BIO_KEY);
+  },
+
+  async _deriveVaultKey(rawIdBytes, saltBytes) {
+    const material = await crypto.subtle.importKey(
+      'raw',
+      rawIdBytes,
+      { name: 'PBKDF2' },
+      false,
+      ['deriveKey']
+    );
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' },
+      material,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  },
+
+  async enableBiometric(pinCode) {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const userId = crypto.getRandomValues(new Uint8Array(16));
+
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: 'Генератор паролей' },
+        user: {
+          id: userId,
+          name: 'offline-user',
+          displayName: 'Пользователь'
+        },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 }
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          userVerification: 'required',
+          residentKey: 'discouraged'
+        },
+        timeout: 60000,
+        attestation: 'none'
+      }
+    });
+
+    if (!cred) throw new Error('Не удалось зарегистрировать биометрию');
+
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await this._deriveVaultKey(cred.rawId, salt);
+    const cipher = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      new TextEncoder().encode(pinCode)
+    );
+
+    localStorage.setItem(this.BIO_KEY, JSON.stringify({
+      id: this._toB64(cred.rawId),
+      salt: this._toB64(salt),
+      iv: this._toB64(iv),
+      data: this._toB64(cipher)
+    }));
+  },
+
+  async unlockPinWithBiometric() {
+    const raw = localStorage.getItem(this.BIO_KEY);
+    if (!raw) throw new Error('Биометрия не настроена');
+
+    const vault = JSON.parse(raw);
+    const credId = this._fromB64(vault.id);
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        allowCredentials: [{ type: 'public-key', id: credId }],
+        userVerification: 'required',
+        timeout: 60000
+      }
+    });
+
+    if (!assertion) throw new Error('Проверка отменена');
+
+    const key = await this._deriveVaultKey(assertion.rawId, this._fromB64(vault.salt));
+    const plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: this._fromB64(vault.iv) },
+      key,
+      this._fromB64(vault.data)
+    );
+
+    return new TextDecoder().decode(plain);
   }
 };
