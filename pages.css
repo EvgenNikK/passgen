@@ -1,35 +1,46 @@
-/* ОСНОВНОЙ КОНТЕНТ И СВАЙП ВКЛАДОК */
+/* ================= ОСНОВНОЙ КОНТЕНТ И СВАЙП ВКЛАДОК ================= */
+
+/*
+ * main — горизонтальная «лента» из двух секций (каждая шириной 50%).
+ * Переключение вкладок — сдвигом всей ленты через transform.
+ */
 main {
   flex: 1;
   display: flex;
   width: 200%;
   transition: transform var(--ease);
-  touch-action: pan-y;
+  touch-action: pan-y;         /* разрешаем вертикальный скролл, но не горизонтальный — иначе конфликт со свайпом */
   will-change: transform;
 }
 
+/* Сдвиг ленты на одну «страницу» влево — открываем вкладку 1 */
 body[data-page="1"] main {
   transform: translateX(-50%);
 }
 
+/* Каждая секция — ровно половина ленты + внутренние отступы */
 main > section {
   width: 50%;
   padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
 }
 
+/* Внутренние обёртки обеих вкладок — одна колонка, ограниченная по ширине */
 #gen, .saved-wrap {
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
-}
-
-#gen, .saved-wrap {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-/* ТЕКСТОВОЕ ПОЛЕ (OUTLINED) */
+/* ================= ТЕКСТОВОЕ ПОЛЕ (OUTLINED) ================= */
+
+/*
+ * Поле с «плавающим» лейблом.
+ * Лейбл — это <label>, который при фокусе/наличии значения
+ * уезжает вверх и уменьшается (см. правила :focus ~ label ниже).
+ */
 .field {
   position: relative;
 }
@@ -37,7 +48,7 @@ main > section {
 .field input {
   width: 100%;
   height: 56px;
-  padding: 16px 16px 16px 48px;
+  padding: 16px 16px 16px 48px;   /* слева место под иконку */
   color: var(--text);
   background: var(--surface);
   border: 1.5px solid var(--input-border);
@@ -60,7 +71,7 @@ main > section {
   top: 17px;
   padding: 0 6px;
   color: var(--placeholder);
-  background: var(--surface);
+  background: var(--surface);     /* «перекрывает» бордюр, чтобы текст не сливался */
   pointer-events: none;
   white-space: nowrap;
   max-width: calc(100% - 60px);
@@ -69,10 +80,12 @@ main > section {
   transition: transform .15s, font-size .15s, color .15s;
 }
 
+/* Полная подпись, когда лейбл «лежит» внутри поля */
 .field label::after {
   content: attr(data-full);
 }
 
+/* Активное состояние */
 .field input:focus {
   border-color: var(--primary);
   box-shadow: inset 0 0 0 .5px var(--primary);
@@ -82,6 +95,7 @@ main > section {
   color: var(--primary);
 }
 
+/* Плавающий лейбл: при фокусе или когда есть значение */
 .field input:focus ~ label,
 .field input:not(:placeholder-shown) ~ label {
   transform: translate(-30px, -26px);
@@ -91,15 +105,18 @@ main > section {
   max-width: none;
 }
 
+/* В «плавающем» состоянии — короткая подпись */
 .field input:focus ~ label::after,
 .field input:not(:placeholder-shown) ~ label::after {
   content: attr(data-short);
 }
 
+/* Если поле не в фокусе, но заполнено — лейбл серый, не синий */
 .field input:not(:focus):not(:placeholder-shown) ~ label {
   color: var(--muted);
 }
 
+/* Превью ключа (например, «Закладка: google.com») */
 .field small {
   display: block;
   margin: 6px 14px 0;
@@ -112,7 +129,8 @@ main > section {
   display: none;
 }
 
-/* БЛОК БЫСТРОГО ВЫБОРА */
+/* ================= БЛОК БЫСТРОГО ВЫБОРА ================= */
+
 .presets, .saved-list {
   display: flex;
   flex-direction: column;
@@ -125,6 +143,7 @@ main > section {
   gap: 10px;
 }
 
+/* Общий стиль «карточек» — кнопки-пресета и элементы списка закладок */
 .preset-btn, .saved-item {
   display: flex;
   align-items: center;
@@ -146,6 +165,7 @@ main > section {
   transform: scale(.985);
 }
 
+/* Цветной квадрат с буквой сервиса */
 .brand-dot {
   width: 28px;
   height: 28px;
@@ -158,13 +178,62 @@ main > section {
   flex-shrink: 0;
 }
 
-/* ВКЛАДКА СОХРАНЁННЫЕ */
+/* ================= ВКЛАДКА «СОХРАНЁННЫЕ» ================= */
+
+/* Строка поиска */
+.search-bar {
+  position: relative;
+}
+
+.search-bar input {
+  width: 100%;
+  height: 44px;
+  padding: 10px 36px 10px 42px;     /* слева место под иконку */
+  border: 1.5px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;                  /* 16px — чтобы iOS не зумил при фокусе */
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-bar input:focus {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 .5px var(--primary);
+}
+
+.search-bar input::placeholder {
+  color: var(--placeholder);
+}
+
+/* Иконка лупы */
+.search-bar .search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+  pointer-events: none;
+  transition: color .15s;
+}
+
+.search-bar input:focus ~ .search-icon {
+  color: var(--primary);
+}
+
+/* Панель над списком: счётчик + переключатель редактирования */
 .saved-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
+/* Универсальный переключатель (тумблер) */
 .switch-label {
   position: relative;
   display: flex;
@@ -175,7 +244,7 @@ main > section {
   cursor: pointer;
 }
 
-/* Визуально скрыт, но остаётся доступен с клавиатуры и для скринридеров */
+/* Нативный чекбокс визуально скрыт, но остаётся доступен с клавиатуры */
 .switch-label input {
   position: absolute;
   opacity: 0;
@@ -199,6 +268,7 @@ main > section {
   transition: background .2s;
 }
 
+/* Бегунок тумблера */
 .switch::after {
   content: "";
   position: absolute;
@@ -220,6 +290,7 @@ main > section {
   transform: translateX(18px);
 }
 
+/* Одна строка списка закладок */
 .saved-item {
   justify-content: space-between;
   padding: 12px 14px;
@@ -229,7 +300,7 @@ main > section {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: 0;
+  min-width: 0;   /* нужно для корректного ellipsis внутри flex */
 }
 
 .saved-name {
@@ -240,6 +311,7 @@ main > section {
   text-overflow: ellipsis;
 }
 
+/* Кнопка удаления — скрыта по умолчанию, показывается в режиме редактирования */
 .del-btn {
   display: none;
   background: var(--danger-soft);
@@ -267,6 +339,7 @@ main > section {
   transform: none;
 }
 
+/* «Пустые состояния» (нет закладок / ничего не найдено) */
 .empty-state {
   text-align: center;
   padding: 48px 16px;

@@ -1,6 +1,14 @@
-const CACHE_VERSION = 'v3'; // ← поднимай при каждом релизе
+/**
+ * Service Worker: кэширует ассеты для офлайн-работы.
+ * Стратегия:
+ *   - index.html и manifest.json — network-first (свежие при онлайне, кэш — при офлайне);
+ *   - остальные ассеты — cache-first + фоновое обновление.
+ */
+
+const CACHE_VERSION = 'v4';   // ← поднимай при каждом релизе
 const CACHE_NAME = `passgen-${CACHE_VERSION}`;
 
+/* Ассеты для «холодного старта» (будут закэшированы при установке) */
 const ASSETS = [
   './index.html',
   './base.css',
@@ -17,6 +25,7 @@ const ASSETS = [
   './manifest.json'
 ];
 
+/* ---------- INSTALL: кладём всё в кэш и сразу активируемся ---------- */
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE_NAME)
@@ -25,6 +34,7 @@ self.addEventListener('install', (e) => {
   );
 });
 
+/* ---------- ACTIVATE: чистим старые кэши и берём клиентов под контроль ---------- */
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
@@ -35,6 +45,12 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+/* ---------- Стратегия NETWORK-FIRST ---------- */
+
+/**
+ * Сначала пробуем сеть; если получилось — обновляем кэш и возвращаем ответ.
+ * Если сеть недоступна — отдаём кэш (canonicalKey → req → index.html).
+ */
 async function networkFirst(req, canonicalKey) {
   const cache = await caches.open(CACHE_NAME);
   try {
@@ -54,8 +70,12 @@ async function networkFirst(req, canonicalKey) {
   }
 }
 
+/* ---------- РОУТИНГ ЗАПРОСОВ ---------- */
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
+
+  // Только GET и только «свои» запросы
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
@@ -68,16 +88,19 @@ self.addEventListener('fetch', (e) => {
     url.pathname === '/' ||
     url.pathname === '';
 
+  // HTML и манифест — network-first (важно получать свежие)
   if (isHtml || isManifest) {
     const canonicalKey = isNavigation ? './index.html' : req;
     e.respondWith(networkFirst(req, canonicalKey));
     return;
   }
 
+  // Остальное — cache-first + фоновое обновление
   e.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(req, { ignoreSearch: true });
 
+    // Параллельно тянем из сети и обновляем кэш
     const network = fetch(req)
       .then((res) => {
         if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
@@ -86,7 +109,7 @@ self.addEventListener('fetch', (e) => {
       .catch(() => null);
 
     if (cached) {
-      network.catch(() => {});
+      network.catch(() => {});   // не ждём сеть, отдаём кэш сразу
       return cached;
     }
 
