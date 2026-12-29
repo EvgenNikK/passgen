@@ -188,7 +188,7 @@ main > section {
 .search-bar input {
   width: 100%;
   height: 44px;
-  padding: 10px 36px 10px 42px;     /* слева место под иконку */
+  padding: 10px 12px 10px 42px;     /* слева место под иконку */
   border: 1.5px solid var(--input-border);
   border-radius: var(--radius);
   background: var(--surface);
